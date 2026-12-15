@@ -195,7 +195,7 @@ const RULES={cat:KEYOF(CATS),size:KEYOF(SIZES),tpl:KEYOF(TPLS),theme:KEYOF(THEME
  "el.band.y":NUM(0,1),"el.band.tilt":NUM(-12,12),"el.band.h":NUM(80,260),
  "el.sticker.x":NUM(0,1),"el.sticker.y":NUM(0,1),"el.sticker.size":NUM(120,420),"el.sticker.rot":NUM(-30,30),
  "el.halftone.corner":ENUM(["tl","tr","bl","br"]),"el.halftone.op":NUM(.04,.5),"el.halftone.size":NUM(.5,2),
- "el.stripes.op":NUM(.02,.2),"el.crest.op":NUM(.03,.2),"el.qr.x":NUM(0,.9),"el.qr.y":NUM(0,.95),"el.qr.size":NUM(120,260),"el.tag.dx":NUM(-400,600),"el.tag.dy":NUM(-400,600),"el.tag.s":NUM(.6,1.6),
+ "el.stripes.op":NUM(.02,.2),"el.crest.op":NUM(.03,.2),"el.qr.x":NUM(0,.9),"el.qr.y":NUM(0,.95),"el.qr.size":NUM(120,260),"el.qr.dx":NUM(-1000,1000),"el.qr.dy":NUM(-1800,1800),"el.tag.dx":NUM(-400,600),"el.tag.dy":NUM(-400,600),"el.tag.s":NUM(.6,1.6),
  "qr.link":KEYOF(LINKS),"qr.url":STR(1000)};
 Object.keys(EL0()).forEach(k=>{RULES["el."+k+".on"]=BOOL;});
 Object.keys(base().text).forEach(k=>{if(!RULES["text."+k])RULES["text."+k]=STR(500);});
@@ -315,7 +315,7 @@ const T={
   const x=story?m:W*.53,w=story?W-m*2:W*.47-m*.8;let y=story?H*.59:top+20;const lh=64*s.ts.logo.s;lockup(ctx,k,s,t,x+s.ts.logo.dx,y+s.ts.logo.dy,lh,"left");y+=lh+(story?36:44);
   if(s.text.kicker){txt(ctx,s.text.kicker,x,y+36,{f:F.cond,size:32,color:t.hi,ls:.04});y+=56;}
   y=head(ctx,s,t,x,y,w,story?150:112,{serif:true},rep)+14;y=rule(ctx,s,t,x,y,120);const th=tag(ctx,s,t,x,y,28);y+=th?th+16:0;y=subl(ctx,s,t,x,y,w,30);
-  qrTile(ctx,s,t,story?W-m-s.el.qr.size:W-m-s.el.qr.size,bot-s.el.qr.size-30,s.el.qr.size);sticker(ctx,s,t,W,H);band(ctx,s,t,W,H,H*s.el.band.y,rep);},
+  qrTile(ctx,s,t,(story?W-m-s.el.qr.size:W-m-s.el.qr.size)+qd(s,"dx"),bot-s.el.qr.size-30+qd(s,"dy"),s.el.qr.size);sticker(ctx,s,t,W,H);band(ctx,s,t,W,H,H*s.el.band.y,rep);},
  number(ctx,k,s,t,G,rep){const{W,H,top,bot,m}=G;photo(ctx,k,s,t,0,0,W,H);ctx.fillStyle=t.bg;ctx.globalAlpha=.72;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;texture(ctx,s,t,W,H);brackets(ctx,s,t,W,H);
   const lh=72*s.ts.logo.s;lockup(ctx,k,s,t,W/2+s.ts.logo.dx,top+s.ts.logo.dy,lh,"center");let y=H*.3;
   if(s.text.kicker){txt(ctx,s.text.kicker.toUpperCase(),W/2,y,{f:F.cond,size:40,color:t.ink,align:"center",ls:.1});y+=20;}
@@ -340,8 +340,8 @@ const T={
   /* tag */if(s.el.tag.on&&s.text.tag){const TO=s.el.tag,ts=TO.s||1;ctx.save();ctx.translate(TO.dx||0,TO.dy||0);const v=s.text.tag.toUpperCase(),[tx,ty0,,th0,tb0,tf0]=P.tag,ty=ty0,th=th0*ts,tb=ty0+(tb0-ty0)*ts,tf=tf0*ts,pd=P.tp.map(q=>q*ts),sz=fitP(v,"I8_80",tf,5,W*.55,"The tag"),w=TW(v,"I8_80",sz,5)+pd[1]+pd[3],y0=ty+shift,cy=y0+th/2,sk=tan(14*Math.PI/180);
    const poly=(o)=>{ctx.beginPath();ctx.moveTo(tx+o+sk*(cy-y0),y0+o);ctx.lineTo(tx+w+o+sk*(cy-y0),y0+o);ctx.lineTo(tx+w+o-sk*(th/2),y0+th+o);ctx.lineTo(tx+o-sk*(th/2),y0+th+o);ctx.closePath();};
    ctx.fillStyle="rgba(0,0,0,.3)";poly(8);ctx.fill();ctx.fillStyle=t.tag;poly(0);ctx.fill();T2(v,tx+pd[3],tb+shift,"I8_80",sz,t.tagInk,5);ctx.restore();}
-  /* qr */if(s.el.qr.on){const[qx,qy,qw]=P.tile,y0=qy+shift;ctx.fillStyle="rgba(0,0,0,.3)";ctx.fillRect(qx+6,y0+6,qw,qw);ctx.fillStyle=t.band;ctx.fillRect(qx,y0,qw,qw);qrCells(ctx,s,t,qx+P.qp,y0+P.qp,P.qs);qrSnap(ctx,qx,y0,qw,qw);
-   T2("SCAN TO",P.ql[0],P.ql[1]+shift,"I8_80",P.ql[3],t.ink,2);T2("SIGN UP",P.ql[0],P.ql[2]+shift,"I8_80",P.ql[3],t.ink,2);}
+  /* qr */if(s.el.qr.on){const[qx0,qy,qw]=P.tile,qdx=qd(s,"dx"),qdy=qd(s,"dy"),qx=qx0+qdx,y0=qy+shift+qdy;ctx.fillStyle="rgba(0,0,0,.3)";ctx.fillRect(qx+6,y0+6,qw,qw);ctx.fillStyle=t.band;ctx.fillRect(qx,y0,qw,qw);qrCells(ctx,s,t,qx+P.qp,y0+P.qp,P.qs);qrSnap(ctx,qx,y0,qw,qw);
+   T2("SCAN TO",P.ql[0]+qdx,P.ql[1]+shift+qdy,"I8_80",P.ql[3],t.ink,2);T2("SIGN UP",P.ql[0]+qdx,P.ql[2]+shift+qdy,"I8_80",P.ql[3],t.ink,2);}
   /* band */if(s.el.band.on&&(s.text.date||s.text.venue)){const[bx,by,bw,bh,bd,bv1,bv2,bdot]=P.band,cx=bx+bw/2,cy=by+bh/2;ctx.save();ctx.translate(cx+s.ts.band.dx,cy+s.ts.band.dy);ctx.rotate(-4*Math.PI/180);
    ctx.fillStyle="rgba(0,0,0,.25)";ctx.fillRect(-bw/2,-bh/2+10,bw,bh);ctx.fillStyle=t.band;ctx.fillRect(-bw/2,-bh/2,bw,bh);
    const d=(s.text.date||"").toUpperCase(),vl=(s.text.venue||"").split("\n").map(v=>v.toUpperCase()).slice(0,2);let ds=P.date*s.ts.band.s,vs=P.venue*s.ts.band.s;
@@ -365,7 +365,7 @@ const T={
  statement(ctx,k,s,t,G,rep){const{W,H,top,bot,m}=G;let y=top+H*.12;
   if(s.text.kicker){txt(ctx,s.text.kicker.toUpperCase(),m,y,{f:F.cond,size:34,color:t.hi,ls:.16});y+=30;}
   y=head(ctx,s,t,m,y,W-m*2,s.size==="square"?150:176,{serif:true},rep)+22;y=rule(ctx,s,t,m,y,160);const th=tag(ctx,s,t,m,y,32);y+=th?th+20:0;subl(ctx,s,t,m,y,W-m*2,38);
-  const lh=86*s.ts.logo.s;lockup(ctx,k,s,t,m+s.ts.logo.dx,bot-lh-20+s.ts.logo.dy,lh,"left");qrTile(ctx,s,t,W-m-s.el.qr.size,bot-s.el.qr.size-40,s.el.qr.size);sticker(ctx,s,t,W,H);band(ctx,s,t,W,H,H*s.el.band.y,rep);}};
+  const lh=86*s.ts.logo.s;lockup(ctx,k,s,t,m+s.ts.logo.dx,bot-lh-20+s.ts.logo.dy,lh,"left");qrTile(ctx,s,t,W-m-s.el.qr.size+qd(s,"dx"),bot-s.el.qr.size-40+qd(s,"dy"),s.el.qr.size);sticker(ctx,s,t,W,H);band(ctx,s,t,W,H,H*s.el.band.y,rep);}};
 function render(ctx,k,s,guides){PR=null;QRS=null;const G=frame(s),t=theme(s),rep=[];ctx.save();ctx.setTransform(k,0,0,k,0,0);ctx.imageSmoothingQuality="high";
  if(s.tpl!=="poster"){const gr=ctx.createLinearGradient(0,0,G.W*.4,G.H);gr.addColorStop(0,shade(t.bg,1.06));gr.addColorStop(1,t.bg2);ctx.fillStyle=gr;ctx.fillRect(0,0,G.W,G.H);
  if(s.tpl!=="number"){texture(ctx,s,t,G.W,G.H);brackets(ctx,s,t,G.W,G.H);}
@@ -430,7 +430,9 @@ function fSelect(label,p,opts,re){const id=fid(p);const s=el("select",{id});opts
  s.addEventListener("change",()=>set(p,isNaN(+s.value)||s.value===""?s.value:+s.value,re));return deco(el("div",{class:"f"},[el("label",{for:id,text:label}),s]),p);}
 function fSeg(label,p,opts,re){const b=el("div",{class:"seg",role:"group","aria-label":label});opts.forEach(([v,n])=>{const x=el("button",{type:"button","aria-pressed":String(get(p)===v),text:n});x.addEventListener("click",()=>{if(set(p,v,re)!==false)[...b.children].forEach(c=>c.setAttribute("aria-pressed",String(c===x)));});b.appendChild(x);});return deco(el("div",{class:"f"},[el("div",{class:"lab",text:label}),b]),p);}
 function snapPath(p,v){if(!GRID.snapOn)return v;const z=SIZES[S.size];if(/\.(dx|dy)$/.test(p))return GRID.snap(v,"flyer");if(/^el\.[a-z]+\.x$/.test(p))return GRID.snap(v*z.w,"flyer")/z.w;if(/^el\.[a-z]+\.y$/.test(p))return GRID.snap(v*z.h,"flyer")/z.h;return v;}
-function fRange(label,p,min,max,step,fmt){const id=fid(p);const r=el("input",{id,type:"range",min,max,step});r.value=get(p);const o=el("output",{for:id,text:(fmt||String)(+r.value)});r.addEventListener("input",()=>{const v=snapPath(p,+r.value);o.textContent=(fmt||String)(v);set(p,v);});return deco(el("div",{class:"f"},[el("label",{for:id,text:label}),el("div",{class:"rng"},[r,o])]),p);}
+/* QR move offsets in px for the layouts that place the QR themselves (Split, Statement card, NorCal poster) */
+const QR_MOVE=["split","statement","poster"];function qd(s,k){const v=s.el.qr[k];return typeof v==="number"&&Number.isFinite(v)?v:0;}
+function fRange(label,p,min,max,step,fmt){const id=fid(p);const r=el("input",{id,type:"range",min,max,step});r.value=get(p)??0;const o=el("output",{for:id,text:(fmt||String)(+r.value)});r.addEventListener("input",()=>{const v=snapPath(p,+r.value);o.textContent=(fmt||String)(v);set(p,v);});return deco(el("div",{class:"f"},[el("label",{for:id,text:label}),el("div",{class:"rng"},[r,o])]),p);}
 function fCheck(label,p,re){const id=fid(p);const c=el("input",{id,type:"checkbox"});c.checked=!!get(p);c.addEventListener("change",()=>set(p,c.checked,re));return deco(el("label",{class:"chk",for:id},[c,document.createTextNode(label)]),p);}
 function fColor(label,p,extra){const b=el("div",{class:"sw",role:"group","aria-label":label});const cur=String(get(p)||"");(extra||[]).forEach(([v,n])=>{const x=el("button",{type:"button",class:"txt","aria-pressed":String(cur===v),text:n});x.addEventListener("click",()=>set(p,v,true));b.appendChild(x);});
  BRAND.forEach(([n,h])=>{const x=el("button",{type:"button",title:n,"aria-label":n,"aria-pressed":String(cur.toLowerCase()===h)});x.style.background=h;x.addEventListener("click",()=>set(p,h,true));b.appendChild(x);});return deco(el("div",{class:"f"},[el("div",{class:"lab",text:label}),b]),p);}
@@ -438,7 +440,7 @@ const pct=v=>Math.round(v*100)+"%",px=v=>Math.round(v)+"",deg=v=>v+"\u00b0",mul=
 function card(title,note,kids,open,top){const d=el("details",{class:"card"});if(open)d.open=true;d.appendChild(el("summary",{},[document.createTextNode(title),el("small",{text:note||""})]));d.appendChild(el("div",{},[top].concat(kids)));return d;}
 const SECT={look:{name:"Layout and color",pre:["tpl","theme","ground","accent"]},text:{name:"Text",pre:["text.","ts.head.","ts.sub.","ts.band."]},logos:{name:"Logos",pre:["logo.","ts.logo."]},photo:{name:"Photo",pre:["photo."]},els:{name:"Graphic elements",pre:["el.","qr."]}};
 const inSect=(p,k)=>SECT[k].pre.some(x=>x.endsWith(".")?p.startsWith(x):p===x);
-function sampleLeaves(){return Object.assign(leaves(base()),leaves(PRESETS[S.cat]()));}
+function sampleLeaves(){return Object.assign({"el.qr.dx":0,"el.qr.dy":0},leaves(base()),leaves(PRESETS[S.cat]()));}
 function resetSection(k){const z=S.size,nm=SIZES[z].name,sec=SECT[k].name;snap();
  if(!LINK[z]){const ps=Object.keys(OV[z]).filter(p=>inSect(p,k));ps.forEach(p=>delete OV[z][p]);build();schedule();
   toast(ps.length?sec+" on "+nm+" now follows the shared design again.":sec+" on "+nm+" already follows the shared design.",ps.length>0);return;}
@@ -495,7 +497,7 @@ function build(){const C=document.getElementById("ctl");[...C.querySelectorAll("
     eBlock("Tilted band","band",[el("div",{class:"row"},[fRange("Position","el.band.y",0,1,.01,pct),fRange("Tilt","el.band.tilt",-12,12,.5,deg)]),el("div",{class:"row"},[fRange("Band height","el.band.h",80,260,1,px),fRange("Text size","ts.band.s",.5,1.6,.01,mul)])]),
     eBlock("Starburst sticker","sticker",[el("div",{class:"row"},[fRange("Left or right","el.sticker.x",0,1,.01,pct),fRange("Up or down","el.sticker.y",0,1,.01,pct)]),el("div",{class:"row"},[fRange("Size","el.sticker.size",120,420,1,px),fRange("Turn","el.sticker.rot",-30,30,1,deg)])]),
     eBlock("Tag (Pickleball Tournament)","tag",[el("div",{class:"row3"},[fRange("Left or right","el.tag.dx",-400,600,1,px),fRange("Up or down","el.tag.dy",-400,600,1,px),fRange("Size","el.tag.s",.6,1.6,.01,mul)])]),
-    eBlock("QR code","qr",[fSelect("Link","qr.link",Object.entries(LINKS).map(([k,v])=>[k,v[0]]),true),qrField(),el("div",{class:"row3"},[fRange("Left or right","el.qr.x",0,.9,.01,pct),fRange("Up or down","el.qr.y",0,.95,.01,pct),fRange("Size","el.qr.size",120,260,1,px)])]),
+    eBlock("QR code","qr",[fSelect("Link","qr.link",Object.entries(LINKS).map(([k,v])=>[k,v[0]]),true),qrField(),el("div",{class:"row3"},[...(QR_MOVE.includes(eff(S.size).tpl)?[fRange("Left or right","el.qr.dx",-1000,1000,1,px),fRange("Up or down","el.qr.dy",-1800,1800,1,px)]:[fRange("Left or right","el.qr.x",0,.9,.01,pct),fRange("Up or down","el.qr.y",0,.95,.01,pct)]),fRange("Size","el.qr.size",120,260,1,px)])]),
     eBlock("Halftone dots","halftone",[fSeg("Corner","el.halftone.corner",[["tl","Top left"],["tr","Top right"],["bl","Bottom left"],["br","Bottom right"]]),el("div",{class:"row"},[fRange("Strength","el.halftone.op",.04,.5,.01,pct),fRange("Dot size","el.halftone.size",.5,2,.01,mul)])]),
     eBlock("Stripe texture","stripes",[fRange("Strength","el.stripes.op",.02,.2,.01,pct)]),
     eBlock("Gold rule under headline","rule",[]),eBlock("Corner brackets","brackets",[]),
