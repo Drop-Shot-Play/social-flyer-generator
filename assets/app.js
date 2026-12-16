@@ -366,12 +366,13 @@ const T={
   if(s.text.kicker){txt(ctx,s.text.kicker.toUpperCase(),m,y,{f:F.cond,size:34,color:t.hi,ls:.16});y+=30;}
   y=head(ctx,s,t,m,y,W-m*2,s.size==="square"?150:176,{serif:true},rep)+22;y=rule(ctx,s,t,m,y,160);const th=tag(ctx,s,t,m,y,32);y+=th?th+20:0;subl(ctx,s,t,m,y,W-m*2,38);
   const lh=86*s.ts.logo.s;lockup(ctx,k,s,t,m+s.ts.logo.dx,bot-lh-20+s.ts.logo.dy,lh,"left");qrTile(ctx,s,t,W-m-s.el.qr.size+qd(s,"dx"),bot-s.el.qr.size-40+qd(s,"dy"),s.el.qr.size);sticker(ctx,s,t,W,H);band(ctx,s,t,W,H,H*s.el.band.y,rep);}};
-function render(ctx,k,s,guides){PR=null;QRS=null;const G=frame(s),t=theme(s),rep=[];ctx.save();ctx.setTransform(k,0,0,k,0,0);ctx.imageSmoothingQuality="high";
+function render(ctx,k,s,guides){PR=null;QRS=null;QRR=null;const G=frame(s),t=theme(s),rep=[];ctx.save();ctx.setTransform(k,0,0,k,0,0);ctx.imageSmoothingQuality="high";
  if(s.tpl!=="poster"){const gr=ctx.createLinearGradient(0,0,G.W*.4,G.H);gr.addColorStop(0,shade(t.bg,1.06));gr.addColorStop(1,t.bg2);ctx.fillStyle=gr;ctx.fillRect(0,0,G.W,G.H);
  if(s.tpl!=="number"){texture(ctx,s,t,G.W,G.H);brackets(ctx,s,t,G.W,G.H);}
  if(s.tpl!=="energy")slash(ctx,s,t,G.W,G.H);}
  (T[s.tpl]||T.band)(ctx,k,s,t,G,rep);
  drawFree(ctx,k,s,t,G,rep);if(QRS)ctx.putImageData(QRS.d,QRS.x,QRS.y);
+ if(QRR&&(QRR.x<-1||QRR.y<-1||QRR.x+QRR.w>G.W+1||QRR.y+QRR.h>G.H+1))rep.push(["warn","The QR code runs off the edge of the flyer, so it may not scan. Move it back inside."]);
  if(guides&&HOVER&&PR){ctx.save();ctx.setLineDash([18,12]);ctx.lineWidth=5;ctx.strokeStyle="#ffffff";ctx.strokeRect(PR.x+4,PR.y+4,PR.w-8,PR.h-8);ctx.setLineDash([]);
   const lx=PR.x+PR.w/2,ly=Math.min(PR.y+PR.h/2,G.H-120);ctx.fillStyle="rgba(16,48,42,.78)";ctx.fillRect(lx-260,ly-40,520,64);txt(ctx,"Drag to move the photo",lx,ly+6,{f:F.bold,size:32,color:"#ffffff",align:"center"});ctx.restore();}
  if(guides&&s.guides&&s.size==="story"){ctx.save();ctx.globalAlpha=GP.op;ctx.fillStyle=GP.color;ctx.fillRect(0,0,G.W,250);ctx.fillRect(0,G.H-280,G.W,280);ctx.restore();
@@ -567,8 +568,8 @@ let HOVER=false;{let drag=null;const toF=e=>{const r=cv.getBoundingClientRect(),
 /* ---------- free elements: a formatted text box and an image, placed by hand ----------
    Each size has its own text box and image unless "Same on all sizes" is ticked for that element.
    They draw on top of everything on the flyer except the QR code, which is put back on top last. */
-let QRS=null;
-function qrSnap(ctx,x,y,w,h){try{const m=ctx.getTransform();const X0=Math.ceil(m.a*x+m.e),Y0=Math.ceil(m.d*y+m.f),X1=Math.floor(m.a*(x+w)+m.e),Y1=Math.floor(m.d*(y+h)+m.f);
+let QRS=null,QRR=null;
+function qrSnap(ctx,x,y,w,h){QRR={x,y,w,h};try{const m=ctx.getTransform();const X0=Math.ceil(m.a*x+m.e),Y0=Math.ceil(m.d*y+m.f),X1=Math.floor(m.a*(x+w)+m.e),Y1=Math.floor(m.d*(y+h)+m.f);
  if(X1>X0&&Y1>Y0)QRS={x:X0,y:Y0,d:ctx.getImageData(X0,Y0,X1-X0,Y1-Y0)};}catch(e){QRS=null;}}
 const FONTS_FREE={bold:["Bold sans","'DSB Bold'"],serif:["Serif","'DSB Serif'"],cond:["Condensed","'DSB Cond'"]};
 const FSIZES=[24,32,40,48,56,64,80,96,120,150,200];
@@ -598,6 +599,19 @@ const imgErr=m=>{const e=new Error(m);e.user=true;return e;};
 function alphaOf(c){try{const x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<245)n++;return n>d.length/4*.01;}catch(e){return false;}}
 /* An SVG is only ever drawn through an image element (no script runs, nothing outside loads) and is turned into a PNG at once,
    so what is kept is always a raster image. SVG is allowed because brand and partner logos often come as SVG. */
+/* template files: a data:image URL from an opened template, turned into a File so it meets the same checks as an upload */
+function tplFile(u,max,name){if(typeof u!=="string"||u.length>Math.ceil(max*4/3)+80)return null;const m=/^data:(image\/(?:png|jpeg|webp|svg\+xml));base64,([A-Za-z0-9+\/]+={0,2})$/.exec(u);if(!m)return null;
+ let bin;try{bin=atob(m[2]);}catch(e){return null;}if(!bin.length||bin.length>max)return null;const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+ const ext={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/svg+xml":"svg"}[m[1]];const nm=String(name||"image").replace(/[^A-Za-z0-9 ._-]+/g," ").trim().slice(0,40)||"image";return new File([b],nm+"."+ext,{type:m[1]});}
+/* a free image from a template: kept as it is when it already has the stored form (PNG or JPEG, the first bytes agree, at most 1600 px),
+   which is the same rule as reading the browser's own store; anything else goes through addFreeImage and is re-encoded. Returns a new id or "". */
+async function tplFree(u){const fl=tplFile(u,FIMG_FILE,"image");if(!fl)return"";
+ if(u.length<=FIMG_MAX1&&FIMG_URL.test(u)){try{const k=await sniffImg(fl);if(k===(u.indexOf("data:image/png")===0?"png":"jpeg")){const im=await loadImg(u);
+  if(im.naturalWidth>0&&im.naturalWidth<=FIMG_LONG&&im.naturalHeight>0&&im.naturalHeight<=FIMG_LONG){const id="fi"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);FIMG[id]={img:im,url:u,alpha:hasAlpha(im)};return id;}}}catch(e){}return"";}
+ try{return await addFreeImage(fl);}catch(e){return"";}}
+/* free elements from a template: the same clean-up as the browser's saved state; image ids only where the image itself loaded */
+async function tplFreePrep(raw,fimg,zones){const fm={};if(fObj(fimg))for(const id of Object.keys(fimg).slice(0,4)){if(!FIMG_ID.test(id))continue;const n=await tplFree(fimg[id]);if(n)fm[id]=n;}
+ if(raw===undefined)return undefined;const f=cleanFree(raw);if(!f)return undefined;zones.forEach(z=>{const e=f.image[z];if(e)e.id=e.id&&Object.prototype.hasOwnProperty.call(fm,e.id)?fm[e.id]:"";});return f;}
 async function addFreeImage(file){if(!file||!(file.size>0))throw imgErr("That file is empty.");if(file.size>FIMG_FILE)throw imgErr("That image is too large. Use one under 10 MB.");
  const kind=await sniffImg(file),decl=String(file.type||"").toLowerCase(),nm=String(file.name||"").toLowerCase();
  const ok=kind==="png"?decl==="image/png":kind==="jpeg"?decl==="image/jpeg":kind==="webp"?decl==="image/webp":kind==="svg"?(decl==="image/svg+xml"||(!decl&&/\.svg$/.test(nm))):false;
@@ -922,7 +936,38 @@ async function start(){build();picks();
 window.__render=(k,state)=>{const z=SIZES[(state||S).size],c=document.createElement("canvas");c.width=z.w*k;c.height=z.h*k;render(c.getContext("2d"),k,state||eff(S.size),false);return c.toDataURL("image/png");};
 window.__presets=PRESETS;window.__scope=()=>({OV,LINK,S});
 GRID.bar("flyer","gridbar");GRID.on(()=>schedule());window.addEventListener("resize",()=>schedule());
-Studio.flyer={pack:()=>({s:S,t:theme(S),themeName:(THEMES[S.theme]||THEMES.classic).name}),show:()=>schedule()};
+/* ---------- template files: the flyer side. What is saved is the state; what is opened goes through the same clean-up as saved browser state ---------- */
+const TPL_PH=/^up[0-9a-z]{1,24}$/;let TPLN=0;
+function tplPhotoURL(img){const w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,2400/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+ c.getContext("2d").drawImage(img,0,0,c.width,c.height);const u=k===1?c.toDataURL("image/png"):c.toDataURL("image/jpeg",.92);c.width=0;c.height=0;return u;}
+function flyerTplGet(){const ids=new Set([S.photo.id]);Object.keys(OV).forEach(z=>{const v=OV[z]["photo.id"];if(v)ids.add(v);});const photos={};
+ ids.forEach(id=>{if(typeof id==="string"&&TPL_PH.test(id)&&PIMG[id]){try{photos[id]=tplPhotoURL(PIMG[id]);}catch(e){}}});
+ const fimg={},f=S.free||{};["shared","feed","story","square"].forEach(z=>{const e=f.image&&f.image[z];if(e&&e.id&&FIMG[e.id])fimg[e.id]=FIMG[e.id].url;});
+ return{S:clone(S),OV:clone(OV),LINK:clone(LINK),photos,fimg};}
+/* a photo from a template: the same checks as a photo the person adds (type, first bytes, size, pixels); kept in this page only */
+async function tplPhoto(f){if(!f||!PH_TYPES.includes(f.type)||f.size>PH_MAX_BYTES)return"";let h;try{h=new Uint8Array(await f.slice(0,12).arrayBuffer());}catch(e){return"";}if(h.length<12||!magicOk(h))return"";
+ const u=URL.createObjectURL(f);let i;try{i=await loadImg(u);}catch(e){URL.revokeObjectURL(u);return"";}if(!i.naturalWidth||!i.naturalHeight||i.naturalWidth*i.naturalHeight>PH_MAX_PIXELS){URL.revokeObjectURL(u);return"";}
+ const id="up"+Date.now()+"t"+(++TPLN);PIMG[id]=i;return id;}
+function flyerTplCheck(o){return plain(o)&&!!cleanState(own1(o,"S")?o.S:null);}
+async function flyerTplPrep(o){if(!plain(o))throw new Error("flyer");const rs=own1(o,"S")?o.S:null;const c=cleanState(rs);if(!c)throw new Error("flyer");
+ const pm={},ph=own1(o,"photos")&&plain(o.photos)?o.photos:{};for(const id of Object.keys(ph).slice(0,PH_KEEP)){if(!TPL_PH.test(id))continue;const n=await tplPhoto(tplFile(ph[id],PH_MAX_BYTES,"photo"));if(n)pm[id]=n;}
+ const mp=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(pm,v)?pm[v]:"";const p0=mp(rdOwn(rs,"photo.id"));if(p0)c.photo.id=p0;
+ const sc=cleanScope({OV:own1(o,"OV")?o.OV:null,LINK:own1(o,"LINK")?o.LINK:null})||{OV:freshOV(),LINK:freshLINK()};
+ if(own1(o,"OV")&&plain(o.OV))Object.keys(SIZES).forEach(z=>{const ov=own1(o.OV,z)?o.OV[z]:null;const p=mp(rdOwn(ov,"photo.id"));if(p)sc.OV[z]["photo.id"]=p;});
+ const fr=await tplFreePrep(own1(rs,"free")?rs.free:undefined,own1(o,"fimg")?o.fimg:null,["shared","feed","story","square"]);if(fr)c.free=fr;
+ return{S:c,OV:sc.OV,LINK:sc.LINK};}
+function flyerTplCommit(st){S=clone(st.S);OV=clone(st.OV);LINK=clone(st.LINK);if(!SIZES[S.size])S.size="feed";SEL=null;fixFree(S);const ok=storeImgs();save();build();schedule();return ok!==false;}
+function flyerSummary(){const s=S,T0=s.text||{},L=[];const one=v=>String(v).replace(/\s*\n\s*/g," / ").replace(/[\x00-\x1f\x7f]/g," ");
+ L.push("- What it's for: "+one((CATS[s.cat]&&CATS[s.cat].name)||s.cat));L.push("- Layout: "+one(TPLS[s.tpl]||s.tpl)+"; color theme: "+one((THEMES[s.theme]&&THEMES[s.theme].name)||s.theme));
+ const lab={kicker:"Small line above",head:"Headline",tag:"Tag",sub:"Line under the headline",band1:"Band, first line",band2:"Band, second line",st0:"Sticker, top",st1:"Sticker, big",st2:"Sticker, small",codes:"Codes",date:"Date",venue:"Venue",prize:"Prize",prizeLabel:"Prize label",cards:"Prize cards",foot:"Footnote",cta:"Call to action",handle:"Handle"};
+ Object.keys(lab).forEach(k=>{if(T0[k]!=null&&String(T0[k]).trim())L.push("- "+lab[k]+": "+one(T0[k]));});
+ L.push("- Photo: "+(PHOTOS[s.photo.id]?one(PHOTOS[s.photo.id].name||s.photo.id):"your own photo (kept in this file)"));
+ if(s.el&&s.el.qr)L.push("- QR code: "+(s.el.qr.on?"on, links to "+one(qrURL(s)||"no link"):"off"));
+ const f=s.free;if(f){["text","image"].forEach(kind=>{const o=f[kind];if(!o)return;const zs=o.all?[["all sizes",o.shared]]:[["4:5 feed",o.feed],["9:16 story",o.story],["1:1 square",o.square]];
+  zs.forEach(([n,e])=>{if(e&&e.on)L.push("- Your own "+(kind==="text"?"text box":"image")+" ("+n+"): "+(kind==="text"?one((e.doc||[]).map(p=>(p.r||[]).map(r=>r.t).join("")).join("\n")):(e.fx||"original")+" treatment"));});});}
+ const per=Object.keys(SIZES).filter(z=>Object.keys(OV[z]||{}).length);L.push("- Sizes: "+(per.length?"changes made for "+per.map(z=>SIZES[z].name).join(", ")+" only are kept":"one design for all sizes"));
+ return L;}
+Studio.flyer={tpl:{get:flyerTplGet,check:flyerTplCheck,prep:flyerTplPrep,commit:flyerTplCommit,summary:flyerSummary,saveBlob:(n,b)=>saveBlob(n,b),name:()=>today()+"_"+slug()},pack:()=>({s:S,t:theme(S),themeName:(THEMES[S.theme]||THEMES.classic).name}),show:()=>schedule()};
 start();
 }
 {
@@ -1551,6 +1596,19 @@ const imgErr=m=>{const e=new Error(m);e.user=true;return e;};
 function alphaOf(c){try{const x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<245)n++;return n>d.length/4*.01;}catch(e){return false;}}
 /* An SVG is only ever drawn through an image element (no script runs, nothing outside loads) and is turned into a PNG at once,
    so what is kept is always a raster image. SVG is allowed because brand and partner logos often come as SVG. */
+/* template files: a data:image URL from an opened template, turned into a File so it meets the same checks as an upload */
+function tplFile(u,max,name){if(typeof u!=="string"||u.length>Math.ceil(max*4/3)+80)return null;const m=/^data:(image\/(?:png|jpeg|webp|svg\+xml));base64,([A-Za-z0-9+\/]+={0,2})$/.exec(u);if(!m)return null;
+ let bin;try{bin=atob(m[2]);}catch(e){return null;}if(!bin.length||bin.length>max)return null;const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+ const ext={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/svg+xml":"svg"}[m[1]];const nm=String(name||"image").replace(/[^A-Za-z0-9 ._-]+/g," ").trim().slice(0,40)||"image";return new File([b],nm+"."+ext,{type:m[1]});}
+/* a free image from a template: kept as it is when it already has the stored form (PNG or JPEG, the first bytes agree, at most 1600 px),
+   which is the same rule as reading the browser's own store; anything else goes through addFreeImage and is re-encoded. Returns a new id or "". */
+async function tplFree(u){const fl=tplFile(u,FIMG_FILE,"image");if(!fl)return"";
+ if(u.length<=FIMG_MAX1&&FIMG_URL.test(u)){try{const k=await sniffImg(fl);if(k===(u.indexOf("data:image/png")===0?"png":"jpeg")){const im=await loadImg(u);
+  if(im.naturalWidth>0&&im.naturalWidth<=FIMG_LONG&&im.naturalHeight>0&&im.naturalHeight<=FIMG_LONG){const id="fi"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);FIMG[id]={img:im,url:u,alpha:hasAlpha(im)};return id;}}}catch(e){}return"";}
+ try{return await addFreeImage(fl);}catch(e){return"";}}
+/* free elements from a template: the same clean-up as the browser's saved state; image ids only where the image itself loaded */
+async function tplFreePrep(raw,fimg,zones){const fm={};if(fObj(fimg))for(const id of Object.keys(fimg).slice(0,4)){if(!FIMG_ID.test(id))continue;const n=await tplFree(fimg[id]);if(n)fm[id]=n;}
+ if(raw===undefined)return undefined;const f=cleanFree(raw);if(!f)return undefined;zones.forEach(z=>{const e=f.image[z];if(e)e.id=e.id&&Object.prototype.hasOwnProperty.call(fm,e.id)?fm[e.id]:"";});return f;}
 async function addFreeImage(file){if(!file||!(file.size>0))throw imgErr("That file is empty.");if(file.size>FIMG_FILE)throw imgErr("That image is too large. Use one under 10 MB.");
  const kind=await sniffImg(file),decl=String(file.type||"").toLowerCase(),nm=String(file.name||"").toLowerCase();
  const ok=kind==="png"?decl==="image/png":kind==="jpeg"?decl==="image/jpeg":kind==="webp"?decl==="image/webp":kind==="svg"?(decl==="image/svg+xml"||(!decl&&/\.svg$/.test(nm))):false;
@@ -1845,7 +1903,8 @@ fixFree(S);
 const cur=()=>{const f=S.free&&S.free.text;return f?(f.all?f.shared:f.banner):null;};
 const texts=()=>{const e=cur();return e&&e.on?[(Array.isArray(e.doc)?e.doc:[]).map(p=>(p&&Array.isArray(p.r)?p.r:[]).map(r=>r&&typeof r.t==="string"?r.t:"").join("")).join(" \n ")]:[];};
 const minSize=()=>{const e=cur();if(!e||!e.on)return 0;let m=0;(Array.isArray(e.doc)?e.doc:[]).forEach(p=>(p&&Array.isArray(p.r)?p.r:[]).forEach(r=>{if(r&&typeof r.t==="string"&&/\S/.test(r.t)){const s=typeof r.s==="number"?r.s:64;m=m?Math.min(m,s):s;}}));return m;};
-return{drawFree,freeHandles,freeKids,fixFree,theme,texts,minSize};})();
+const imgs=()=>{const o={},f=S.free||{};["shared","banner"].forEach(z=>{const e=f.image&&f.image[z];if(e&&e.id&&FIMG[e.id])o[e.id]=FIMG[e.id].url;});return o;};
+return{drawFree,freeHandles,freeKids,fixFree,theme,texts,minSize,imgs,store:storeImgs,prepFree:(raw,fimg)=>tplFreePrep(raw,fimg,["shared","banner"])};})();
 
 /* ---------- export ---------- */
 const msg=$("b-msg");let BSCALE=1;
@@ -1867,6 +1926,59 @@ function open1st(){const first=!STARTED;STARTED=true;sync();save();Studio.setMod
 $("tobanner").addEventListener("click",open1st);
 
 /* ---------- boot ---------- */
+/* ---------- template files: the banner side, and Save template / Open template for the whole studio ---------- */
+function bannerTplGet(){return{S:clone(S),OWN:clone(OWN),FOLLOW,STARTED};}
+function bannerTpl(){const js=JSON.stringify(S),logos={};UPL.forEach(id=>{if(LOGOS[id]&&js.indexOf('"'+id+'"')>=0)logos[id]={name:String(LOGOS[id].name||"Logo"),src:String(LOGOS[id].src||"")};});
+ return Object.assign(bannerTplGet(),{logos,fimg:BF?BF.imgs():{}});}
+function bTplFile(u,max,name){if(typeof u!=="string"||u.length>Math.ceil(max*4/3)+80)return null;const m=/^data:(image\/(?:png|jpeg|webp|svg\+xml));base64,([A-Za-z0-9+\/]+={0,2})$/.exec(u);if(!m)return null;
+ let bin;try{bin=atob(m[2]);}catch(e){return null;}if(!bin.length||bin.length>max)return null;const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+ const ext={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/svg+xml":"svg"}[m[1]];const nm=String(name||"Logo").replace(/[^A-Za-z0-9 ._-]+/g," ").trim().slice(0,40)||"Logo";return new File([b],nm+"."+ext,{type:m[1]});}
+const bTplRaw=o=>({S:bOwnV(o,"S"),OWN:bOwnV(o,"OWN"),FOLLOW:bOwnV(o,"FOLLOW"),STARTED:bOwnV(o,"STARTED")});
+function bannerTplCheck(o){return bPlain(o)&&!!cleanBanner(bTplRaw(o));}
+async function bannerTplPrep(o){if(!bPlain(o))throw new Error("banner");const c=cleanBanner(bTplRaw(o));if(!c)throw new Error("banner");const raw=o.S;
+ const lm={},lg=bPlain(bOwnV(o,"logos"))?o.logos:{};for(const id of Object.keys(lg).slice(0,UP_KEEP)){if(!/^upload-\d{1,6}$/.test(id))continue;const L=lg[id];if(!bPlain(L))continue;
+  const fl=bTplFile(bOwnV(L,"src"),UP_MAX,bOwnV(L,"name"));if(!fl)continue;try{lm[id]=await addCustom(fl);}catch(e){}}
+ const mp=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(lm,v)&&LOGOS[lm[v]]?lm[v]:"";
+ raw.zones.forEach((zv,i)=>{if(i>=c.S.zones.length||!bPlain(zv))return;const n=mp(bOwnV(zv,"logo"));if(n){c.S.zones[i].logo=n;const col=bCol(bOwnV(zv,"color"),["original","match"]);if(col)c.S.zones[i].color=col;}});
+ const sn=mp(bOwnV(raw.secondary,"logo"));if(sn&&c.S.zones.length<3){c.S.secondary.logo=sn;}const vn=mp(bOwnV(raw.venue,"logo"));if(vn)c.S.venue.logo=vn;const ic=mp(bOwnV(raw,"icon"));if(ic)c.S.icon=ic;
+ if(BF){const fr=await BF.prepFree(bOwnV(raw,"free"),bOwnV(o,"fimg"));if(fr)c.S.free=fr;}
+ return c;}
+function bannerTplCommit(st){S=clone(st.S);OWN=clone(st.OWN);FOLLOW=st.FOLLOW!==false;STARTED=st.STARTED===true;fixMissing();let ok=true;if(BF){BF.fixFree(S);ok=BF.store()!==false;}save();build();schedule();return ok;}
+function bannerSummary(){const t=S.text||{},L=[];const one=v=>String(v).replace(/\s*\n\s*/g," / ").replace(/[\x00-\x1f\x7f]/g," ");
+ const lab={kicker:"Small line above",title:"Title",date:"Date",prize:"Prize",prizeLabel:"Prize label",level:"Level",location:"Location"};
+ Object.keys(lab).forEach(k=>{if(t[k]&&String(t[k]).trim())L.push("- "+lab[k]+": "+one(t[k]));});
+ L.push("- Logos: "+S.zones.map(z=>one((LOGOS[z.logo]&&LOGOS[z.logo].name)||z.logo||"none")).join(", "));
+ L.push("- Follows the social package: "+(FOLLOW?"yes":"no"));
+ const f=S.free;if(f){const te=f.text&&(f.text.all?f.text.shared:f.text.banner),ie=f.image&&(f.image.all?f.image.shared:f.image.banner);
+  if(te&&te.on)L.push("- Your own text box: "+one((te.doc||[]).map(p=>(p.r||[]).map(r=>r.t).join("")).join("\n")));if(ie&&ie.on)L.push("- Your own image: "+(ie.fx||"original")+" treatment");}
+ return L;}
+(()=>{const sb=$("tpl-save"),inp=$("tpl-open");if(!sb||!inp)return;const FORMAT="dsb-graphics-studio-template",TPL_MAX=64*1024*1024;let busy=false;
+ const pack=()=>({format:FORMAT,version:1,saved:new Date().toISOString(),flyer:Studio.flyer.tpl.get(),banner:bannerTpl()});
+ const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());};
+ /* a backtick inside the data is written as \u0060 so no text can close the data block */
+ function toMd(data){return["# Drop Shot Graphics Studio template","","Saved "+stamp()+". To use it, open the Graphics Studio and choose Open template. The lines below are for people; the data block at the end is what the studio reads.","",
+  "## Social flyers",""].concat(Studio.flyer.tpl.summary(),["","## CourtCut banner",""],bannerSummary(),["","## Studio data","","Read by the Graphics Studio. Do not edit this block.","","```json",JSON.stringify(data).replace(/`/g,"\\u0060"),"```",""]).join("\n");}
+ async function download(name,blob){try{const r=await Studio.flyer.tpl.saveBlob(name,blob);if(r==="saved")return"Saved "+name+".";if(r==="declined")return"Download canceled.";}catch(e){}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.rel="noopener";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},10000);return"Saved "+name+".";}catch(e){return"Downloads are not available in this view.";}}
+ sb.addEventListener("click",async()=>{if(busy)return;busy=true;sb.disabled=true;try{const md=toMd(pack());const name="DropShot_template_"+Studio.flyer.tpl.name()+".md";shellToast(await download(name,new Blob([md],{type:"text/markdown"})));}
+  catch(e){shellToast("The template could not be saved.");}finally{busy=false;sb.disabled=false;}});
+ /* only the last data block is read; keys that could reach an object's prototype are dropped while parsing */
+ function readData(text){const i=text.lastIndexOf("\n## Studio data");if(i<0)return null;const a=text.indexOf("```json",i);if(a<0)return null;const b=text.indexOf("```",a+7);if(b<0)return null;
+  let d;try{d=JSON.parse(text.slice(a+7,b),(k,v)=>k==="__proto__"||k==="constructor"||k==="prototype"?undefined:v);}catch(e){return null;}
+  return bPlain(d)&&d.format===FORMAT&&d.version===1&&bPlain(d.flyer)&&bPlain(d.banner)?d:null;}
+ const NOPE="That template could not be opened. Nothing was changed.";
+ inp.addEventListener("change",async()=>{const f=inp.files&&inp.files[0];inp.value="";if(!f||busy)return;
+  if(f.size>TPL_MAX){shellToast("That file is too large to be a template.");return;}
+  busy=true;try{let text="";try{text=await f.text();}catch(e){shellToast("That file could not be read.");return;}
+   const d=readData(text);if(!d){shellToast("That file is not a Graphics Studio template.");return;}
+   if(!Studio.flyer.tpl.check(d.flyer)||!bannerTplCheck(d.banner)){shellToast(NOPE);return;}
+   const before={f:Studio.flyer.tpl.get(),b:bannerTplGet()};let fp,bp;
+   try{fp=await Studio.flyer.tpl.prep(d.flyer);bp=await bannerTplPrep(d.banner);}catch(e){shellToast(NOPE);return;}
+   const back=()=>{try{Studio.flyer.tpl.commit(before.f);}catch(x){}try{bannerTplCommit(before.b);}catch(x){}};
+   try{const k1=Studio.flyer.tpl.commit(fp),k2=bannerTplCommit(bp);const nm=String(f.name||"the template").slice(0,80);
+    shellToast("Opened "+nm+"."+(k1&&k2?"":" Some images are too large to keep in this browser; they stay until this page is closed."),()=>{back();shellToast("Back to what you had before.");});}
+   catch(e){back();shellToast(NOPE);}}
+  finally{busy=false;}});})();
 GRID.bar("banner","b-gridbar");GRID.on(()=>schedule());window.addEventListener("resize",()=>{if(Studio.mode==="banner")schedule();});
 Studio.banner={follow,socialCard,show(){STARTED=true;sync();save();build();paint();},state:()=>({S,OWN,FOLLOW,STARTED,LAST})};
 async function start(){build();try{await SHARED;}catch(e){msg.textContent="Some fonts or logos failed to load, so the preview may be off.";}
